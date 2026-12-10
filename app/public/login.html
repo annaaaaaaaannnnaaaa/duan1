@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>ArtCheck – Login</title>
+<style>html,body{margin:0;padding:0}</style></head>
+<body>
+
+<div class="artcheck-login-container" id="artcheckLoginAdmin">
+
+  <!-- LEFT: BRAND SECTION -->
+  <div class="brand-side">
+    <div class="circle-bg circle-top"></div>
+    <div class="circle-bg circle-bottom"></div>
+
+    <div class="brand-content">
+      <div class="logo-area">
+        <div class="logo-icon">A</div>
+        <span class="logo-text">ArtCheck</span>
+      </div>
+
+      <div class="hero-text">
+        <h1>Check artwork.<br>Stay compliant.</h1>
+        <p>AI-assisted review with a human<br>decision on every release.</p>
+      </div>
+
+      <div class="copyright">
+        © 2026 ArtCheck
+      </div>
+    </div>
+  </div>
+
+  <!-- RIGHT: LOGIN FORM -->
+  <div class="form-side">
+    <div class="form-wrapper">
+
+      <h2>Welcome back</h2>
+      <p class="sub-title">Sign in to continue to ArtCheck</p>
+
+      <div class="login-error" id="loginError">
+        Email or password is incorrect, or your account has not been approved.
+      </div>
+
+      <form id="loginForm">
+
+        <input type="hidden" name="action" value="bca_login">
+
+        <!-- EMAIL -->
+        <div class="input-group">
+          <label for="email">Email</label>
+          <input
+            type="email"
+            id="email"
+            name="email"
+            placeholder="Enter your email"
+            autocomplete="username"
+            required
+          >
+        </div>
+
+        <!-- PASSWORD -->
+        <div class="input-group">
+          <div class="label-row">
+            <label for="password">Password</label>
+            <a
+              href="#"
+              class="forgot-link"
+            >Forgot password?</a>
+          </div>
+
+          <div class="password-wrapper">
+            <input
+              type="password"
+              id="password"
+              name="password"
+              placeholder="Enter your password"
+              autocomplete="current-password"
+              required
+            >
+
+            <button
+              type="button"
+              class="toggle-password"
+              onclick="togglePasswordVisibility()"
+            >Show</button>
+          </div>
+        </div>
+
+        <!-- LOGIN BUTTON -->
+        <button type="submit" class="submit-btn" id="submitBtn">
+          Sign In
+        </button>
+
+      </form>
+
+      <div class="support-text">
+        Need access? <a href="#" onclick="alert('Ask an admin to invite you.');return false">Register here</a>
+      </div>
+
+    </div>
+  </div>
+
+</div>
+
+
+<style>
+  #artcheckLoginAdmin {
+    display: flex;
+    min-height: 100vh;
+    width: 100%;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    color: #1a1a1a;
+    background-color: #ffffff;
+    box-sizing: border-box;
+    text-align: left;
+  }
+
+  #artcheckLoginAdmin * {
+    box-sizing: border-box;
+  }
+
+  /* LEFT BRAND SECTION */
+
+  #artcheckLoginAdmin .brand-side {
+    flex: 1;
+    background-color: #1a6b3c;
+    position: relative;
+    overflow: hidden;
+    padding: 48px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+
+  #artcheckLoginAdmin .circle-bg {
+    position: absolute;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.06);
+    pointer-events: none;
+  }
+
+  #artcheckLoginAdmin .circle-top {
+    width: 600px;
+    height: 600px;
+    top: -200px;
+    right: -200px;
+  }
+
+  #artcheckLoginAdmin .circle-bottom {
+    width: 700px;
+    height: 700px;
+    bottom: -250px;
+    left: -200px;
+  }
+
+  #artcheckLoginAdmin .brand-content {
+    position: relative;
+    z-index: 2;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+
+  #artcheckLoginAdmin .logo-area {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  #artcheckLoginAdmin .logo-icon {
+    width: 52px;
+    height: 52px;
+    background-color: #ffffff;
+    color: #1a6b3c;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: 24px;
+  }
+
+  #artcheckLoginAdmin .logo-text {
+    color: #ffffff;
+    font-size: 26px;
+    font-weight: 700;
+    letter-spacing: -0.2px;
+  }
+
+  #artcheckLoginAdmin .hero-text {
+    margin-top: auto;
+    margin-bottom: auto;
+    padding: 60px 0;
+  }
+
+  #artcheckLoginAdmin .hero-text h1 {
+    color: #ffffff !important;
+    font-size: 42px !important;
+    font-weight: 700 !important;
+    line-height: 1.15 !important;
+    letter-spacing: -0.8px;
+    margin: 0 0 24px 0 !important;
+  }
+
+  #artcheckLoginAdmin .hero-text p {
+    color: rgba(255, 255, 255, 0.8);
+    font-size: 16px;
+    line-height: 1.6;
+    margin: 0;
+  }
+
+  #artcheckLoginAdmin .copyright {
+    color: rgba(255, 255, 255, 0.55);
+    font-size: 13px;
+  }
+
+
+  /* RIGHT FORM SECTION */
+
+  #artcheckLoginAdmin .form-side {
+    flex: 1.1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 40px 30px;
+    background: #ffffff;
+  }
+
+  #artcheckLoginAdmin .form-wrapper {
+    width: 100%;
+    max-width: 440px;
+  }
+
+  #artcheckLoginAdmin .form-wrapper h2 {
+    font-size: 36px !important;
+    font-weight: 700 !important;
+    color: #111827 !important;
+    margin: 0 0 10px 0 !important;
+    letter-spacing: -0.8px;
+  }
+
+  #artcheckLoginAdmin .sub-title {
+    color: #6b7280;
+    font-size: 16px;
+    margin: 0 0 42px 0;
+  }
+
+
+  /* ERROR MESSAGE */
+
+  #artcheckLoginAdmin .login-error {
+    display: none;
+    padding: 12px 14px;
+    margin-bottom: 20px;
+    border-radius: 7px;
+    background: #fef2f2;
+    border: 1px solid #fecaca;
+    color: #b91c1c;
+    font-size: 13px;
+    line-height: 1.5;
+  }
+
+
+  /* INPUTS */
+
+  #artcheckLoginAdmin .input-group {
+    margin-bottom: 24px;
+  }
+
+  #artcheckLoginAdmin .input-group label {
+    display: block;
+    font-size: 14px;
+    font-weight: 600;
+    color: #111827;
+    margin-bottom: 10px;
+  }
+
+  #artcheckLoginAdmin .label-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+  }
+
+  #artcheckLoginAdmin .label-row label {
+    margin-bottom: 0;
+  }
+
+  #artcheckLoginAdmin .forgot-link {
+    color: #1a6b3c;
+    font-size: 13px;
+    font-weight: 600;
+    text-decoration: none;
+  }
+
+  #artcheckLoginAdmin .forgot-link:hover {
+    text-decoration: underline;
+  }
+
+  #artcheckLoginAdmin .input-group input[type="email"],
+  #artcheckLoginAdmin .password-wrapper input {
+    width: 100%;
+    padding: 15px 16px;
+    border: 1px solid #e5e7eb;
+    border-radius: 9px;
+    font-size: 15px;
+    color: #111827;
+    outline: none;
+    transition: border-color 0.2s;
+    background-color: #ffffff;
+  }
+
+  #artcheckLoginAdmin .input-group input:focus {
+    border-color: #1a6b3c;
+    box-shadow: 0 0 0 3px rgba(26, 107, 60, 0.08);
+  }
+
+  #artcheckLoginAdmin .password-wrapper {
+    position: relative;
+    display: flex;
+    align-items: center;
+  }
+
+  #artcheckLoginAdmin .password-wrapper input {
+    padding-right: 65px;
+  }
+
+  #artcheckLoginAdmin .toggle-password {
+    position: absolute;
+    right: 14px;
+    background: none;
+    border: none;
+    color: #6b7280;
+    font-size: 13px;
+    cursor: pointer;
+    padding: 5px;
+  }
+
+  #artcheckLoginAdmin .toggle-password:hover {
+    color: #1a6b3c;
+  }
+
+
+  /* SUBMIT BUTTON */
+
+  #artcheckLoginAdmin .submit-btn {
+    width: 100%;
+    background-color: #1a6b3c;
+    color: #ffffff;
+    border: none;
+    border-radius: 9px;
+    padding: 16px;
+    font-size: 16px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.2s;
+    margin-top: 8px;
+  }
+
+  #artcheckLoginAdmin .submit-btn:hover {
+    background-color: #14542f;
+  }
+
+  #artcheckLoginAdmin .submit-btn:disabled {
+    opacity: 0.7;
+    cursor: not-allowed;
+  }
+
+
+  /* SUPPORT */
+
+  #artcheckLoginAdmin .support-text {
+    text-align: center;
+    margin-top: 28px;
+    font-size: 13px;
+    color: #6b7280;
+  }
+
+  #artcheckLoginAdmin .support-text a {
+    color: #1a6b3c;
+    font-weight: 600;
+    text-decoration: none;
+  }
+
+  #artcheckLoginAdmin .support-text a:hover {
+    text-decoration: underline;
+  }
+
+
+  /* RESPONSIVE */
+
+  @media (max-width: 768px) {
+    #artcheckLoginAdmin {
+      flex-direction: column;
+      min-height: 100vh;
+    }
+
+    #artcheckLoginAdmin .brand-side {
+      padding: 32px 24px;
+      min-height: 280px;
+    }
+
+    #artcheckLoginAdmin .hero-text {
+      padding: 35px 0;
+    }
+
+    #artcheckLoginAdmin .hero-text h1 {
+      font-size: 30px !important;
+    }
+
+    #artcheckLoginAdmin .hero-text p {
+      font-size: 14px;
+    }
+
+    #artcheckLoginAdmin .copyright {
+      display: none;
+    }
+
+    #artcheckLoginAdmin .form-side {
+      padding: 45px 24px;
+    }
+
+    #artcheckLoginAdmin .form-wrapper h2 {
+      font-size: 29px !important;
+    }
+  }
+</style>
+
+
+<script>
+(function () {
+
+  function togglePasswordVisibility() {
+    const pwdInput = document.querySelector(
+      '#artcheckLoginAdmin #password'
+    );
+
+    const toggleBtn = document.querySelector(
+      '#artcheckLoginAdmin .toggle-password'
+    );
+
+    if (!pwdInput || !toggleBtn) return;
+
+    if (pwdInput.type === 'password') {
+      pwdInput.type = 'text';
+      toggleBtn.textContent = 'Hide';
+    } else {
+      pwdInput.type = 'password';
+      toggleBtn.textContent = 'Show';
+    }
+  }
+
+  // Make function available to the button.
+  window.togglePasswordVisibility = togglePasswordVisibility;
+
+  // Show login error when redirected back from failed login.
+  const params = new URLSearchParams(window.location.search);
+
+  if (params.get('login_error') === '1') {
+    const errorBox = document.getElementById('loginError');
+
+    if (errorBox) {
+      errorBox.style.display = 'block';
+    }
+  }
+
+})();
+</script>
+
+<script>document.getElementById('loginForm').onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target);const r=await fetch('/api/login',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({email:f.get('email'),password:f.get('password')})});if(r.ok)location.href='/';else alert((await r.json().catch(()=>({}))).error||'Login failed')}</script></body></html>

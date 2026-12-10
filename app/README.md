@@ -19,3 +19,6 @@ Free plan: sleeps after 15 min idle, filesystem is ephemeral (data and uploads r
 ## Deploy (Render free, demo mode)
 Free plan has no disk and sleeps after 15 min: data resets on restart, so SEED_PASSWORD (fixed logins) and SEED_DEMO (demo campaign) re-create the basics at each boot.
 For persistent data use a host with a volume and set DATA_DIR to the mount path.
+
+## UI
+SPA in public/index.html reusing the original ArtCheck CSS (artcheck-a.css = dashboard shell, artcheck-b.css = review shell); login.html is the original ArtCheck login wired to /api/login.

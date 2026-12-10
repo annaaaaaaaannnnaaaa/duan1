@@ -100,6 +100,8 @@ R('POST','/api/versions/:id/review',['checker'],(r,b,u,res,[id])=>{const v=full(
     notify(v.maker_id,`${v.asset} v${v.n} was ${st}${b.comment?': '+b.comment:''}`);db.exec('COMMIT')}catch(e){db.exec('ROLLBACK');throw e}return{status:b.action==='approve'?'approved':'rejected'}});
 R('POST','/api/versions/:id/release',['admin'],(r,b,u,res,[id])=>{const v=full(id);if(v.status!=='approved')bad(409,'Only an approved version can be released');
   db.exec('BEGIN');run("UPDATE versions SET status='released' WHERE id=?",id);run('INSERT INTO releases(version_id,admin_id,created) VALUES(?,?,?)',id,u.id,now());log(u,'released',id,'cleared for print');notify(v.owner_id,`${v.asset} v${v.n} was released for print`);db.exec('COMMIT');return{}});
+R('GET','/api/versions',['admin','maker','checker'],()=>q(`SELECT v.id,v.n,v.status,v.mime,v.ai_error,v.created,a.id asset_id,a.name asset,c.id campaign_id,c.name campaign,c.deadline,m.name maker,(SELECT group_concat(chk||':'||score) FROM scores WHERE version_id=v.id) scores FROM versions v JOIN assets a ON a.id=v.asset_id JOIN campaigns c ON c.id=a.campaign_id JOIN users m ON m.id=v.maker_id ORDER BY v.id DESC`));
+R('POST','/api/notifications/read',['admin','maker','checker'],(r,b,u)=>{run('UPDATE notifications SET seen=1 WHERE user_id=?',u.id);return{}});
 R('GET','/api/audit',['admin','checker'],()=>q('SELECT * FROM audit ORDER BY id DESC LIMIT 500'));
 R('GET','/api/notifications',['admin','maker','checker'],(r,b,u)=>q('SELECT * FROM notifications WHERE user_id=? ORDER BY id DESC LIMIT 50',u.id));
 R('GET','/api/users',['admin','maker','checker'],(r,b,u)=>q('SELECT id,email,name,role FROM users'));
