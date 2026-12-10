@@ -1,1 +1,14 @@
-{"name":"brand-compliance-ai","version":"1.0.0","private":true,"scripts":{"start":"node server.js"},"engines":{"node":">=22.13"}}
+{
+  "name": "brand-compliance-ai",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=22.13"
+  },
+  "dependencies": {
+    "nodemailer": "^7.0.10"
+  }
+}

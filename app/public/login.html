@@ -31,20 +31,26 @@
   <div class="form-side">
     <div class="form-wrapper">
 
-      <h2>Welcome back</h2>
-      <p class="sub-title">Sign in to continue to ArtCheck</p>
+      <h2 id="formTitle">Welcome back</h2>
+      <p class="sub-title" id="formSubtitle">Sign in to continue to ArtCheck</p>
 
       <div class="login-error" id="loginError">
-        Email or password is incorrect, or your account has not been approved.
+        Email or password is incorrect. Please try again.
       </div>
 
       <form id="loginForm">
 
         <input type="hidden" name="action" value="bca_login">
 
+        <!-- FULL NAME (registration only) -->
+        <div class="input-group" id="nameGroup" hidden>
+          <label for="fullName">Full name</label>
+          <input type="text" id="fullName" name="fullName" placeholder="Enter your full name" autocomplete="name" maxlength="80">
+        </div>
+
         <!-- EMAIL -->
         <div class="input-group">
-          <label for="email">Email</label>
+          <label for="email">Email address</label>
           <input
             type="email"
             id="email"
@@ -83,16 +89,31 @@
           </div>
         </div>
 
-        <!-- LOGIN BUTTON -->
-        <button type="submit" class="submit-btn" id="submitBtn">
-          Sign In
-        </button>
+        <!-- CONFIRM PASSWORD (registration only) -->
+        <div class="input-group" id="confirmGroup" hidden>
+          <label for="confirmPassword">Confirm password</label>
+          <div class="password-wrapper">
+            <input type="password" id="confirmPassword" name="confirmPassword" placeholder="Re-enter your password" autocomplete="new-password">
+          </div>
+        </div>
+
+        <!-- EMAIL OTP (registration only) -->
+        <div class="input-group" id="otpGroup" hidden>
+          <label for="otpCode">Email verification code</label>
+          <input type="text" id="otpCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" placeholder="Enter 6-digit code">
+          <p class="note" style="margin:6px 0 0">Check your inbox. The code expires in 5 minutes.</p>
+        </div>
+        <button type="button" class="submit-btn" id="sendOtpBtn" hidden style="margin-bottom:10px;background:#e8f1eb;color:#115e37">Send verification code</button>
+
+        <!-- SUBMIT BUTTON -->
+        <button type="submit" class="submit-btn" id="submitBtn">Sign In</button>
 
       </form>
 
-      <div class="support-text">
-        Need access? <a href="#" onclick="alert('Ask an admin to invite you.');return false">Register here</a>
+      <div class="support-text" id="supportText">
+        New to ArtCheck? <a href="?mode=register" id="modeLink">Create a Maker account</a>
       </div>
+      <p class="note" id="roleNote" style="text-align:center;margin-top:12px;line-height:1.5">New registrations are assigned the Maker role automatically.</p>
 
     </div>
   </div>
@@ -296,6 +317,7 @@
   }
 
   #artcheckLoginAdmin .input-group input[type="email"],
+  #artcheckLoginAdmin .input-group input[type="text"],
   #artcheckLoginAdmin .password-wrapper input {
     width: 100%;
     padding: 15px 16px;
@@ -308,7 +330,8 @@
     background-color: #ffffff;
   }
 
-  #artcheckLoginAdmin .input-group input:focus {
+  #artcheckLoginAdmin .input-group input:focus,
+  #artcheckLoginAdmin .password-wrapper input:focus {
     border-color: #1a6b3c;
     box-shadow: 0 0 0 3px rgba(26, 107, 60, 0.08);
   }
@@ -426,43 +449,56 @@
 
 
 <script>
-(function () {
-
-  function togglePasswordVisibility() {
-    const pwdInput = document.querySelector(
-      '#artcheckLoginAdmin #password'
-    );
-
-    const toggleBtn = document.querySelector(
-      '#artcheckLoginAdmin .toggle-password'
-    );
-
-    if (!pwdInput || !toggleBtn) return;
-
-    if (pwdInput.type === 'password') {
-      pwdInput.type = 'text';
-      toggleBtn.textContent = 'Hide';
-    } else {
-      pwdInput.type = 'password';
-      toggleBtn.textContent = 'Show';
-    }
+(function(){
+  const form=document.getElementById('loginForm');
+  const params=new URLSearchParams(location.search);
+  let mode=params.get('mode')==='register'?'register':'login',otpSent=false;
+  const $=id=>document.getElementById(id);
+  function setMode(next){
+    mode=next;otpSent=false;
+    const registering=mode==='register';
+    $('formTitle').textContent=registering?'Create your account':'Welcome back';
+    $('formSubtitle').textContent=registering?'Verify your email to create a Maker account':'Sign in to continue to ArtCheck';
+    $('nameGroup').hidden=!registering;$('confirmGroup').hidden=!registering;$('otpGroup').hidden=true;$('sendOtpBtn').hidden=!registering;
+    $('fullName').required=registering;$('confirmPassword').required=registering;$('otpCode').required=false;$('fullName').disabled=false;$('email').disabled=false;$('password').disabled=false;$('confirmPassword').disabled=false;
+    $('password').autocomplete=registering?'new-password':'current-password';
+    $('submitBtn').textContent=registering?'Verify & Create account':'Sign In';
+    $('sendOtpBtn').textContent='Send verification code';
+    $('modeLink').textContent=registering?'Sign in':'Create a Maker account';
+    $('supportText').firstChild.textContent=registering?'Already have an account? ':'New to ArtCheck? ';
+    $('modeLink').href=registering?'login.html':'?mode=register';
+    $('roleNote').textContent=registering?'We will email you a 6-digit code. Your account will be created as Maker after verification.':'New registrations are assigned the Maker role automatically.';
+    $('loginError').style.display='none';
   }
-
-  // Make function available to the button.
-  window.togglePasswordVisibility = togglePasswordVisibility;
-
-  // Show login error when redirected back from failed login.
-  const params = new URLSearchParams(window.location.search);
-
-  if (params.get('login_error') === '1') {
-    const errorBox = document.getElementById('loginError');
-
-    if (errorBox) {
-      errorBox.style.display = 'block';
-    }
-  }
-
+  $('modeLink').addEventListener('click',e=>{e.preventDefault();setMode(mode==='login'?'register':'login');history.replaceState(null,'',mode==='register'?'?mode=register':'login.html')});
+  window.togglePasswordVisibility=function(){const input=$('password'),btn=document.querySelector('.toggle-password');input.type=input.type==='password'?'text':'password';btn.textContent=input.type==='password'?'Show':'Hide'};
+  $('sendOtpBtn').addEventListener('click',async()=>{
+    const error=$('loginError'),btn=$('sendOtpBtn');error.style.display='none';
+    if($('password').value!==$('confirmPassword').value){error.textContent='The passwords do not match.';error.style.display='block';return}
+    btn.disabled=true;btn.textContent='Sending code…';
+    try{
+      const response=await fetch('/api/register/send-otp',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({name:$('fullName').value.trim(),email:$('email').value.trim().toLowerCase(),password:$('password').value})});
+      const result=await response.json().catch(()=>({}));if(!response.ok)throw new Error(result.error||'Could not send verification code.');
+      otpSent=true;$('otpGroup').hidden=false;$('otpCode').required=true;$('otpCode').focus();$('fullName').disabled=true;$('email').disabled=true;$('password').disabled=true;$('confirmPassword').disabled=true;btn.textContent='Code sent';btn.disabled=true;setTimeout(()=>{btn.disabled=false;btn.textContent='Resend code'},60000);
+      error.textContent=result.message||'Verification code sent.';error.style.display='block';error.style.color='#166534';
+    }catch(err){error.textContent=err.message;error.style.display='block';error.style.color='';btn.textContent='Send verification code'}
+    finally{btn.disabled=false}
+  });
+  form.addEventListener('submit',async e=>{
+    e.preventDefault();const btn=$('submitBtn'),error=$('loginError');error.style.display='none';
+    const email=$('email').value.trim().toLowerCase(),password=$('password').value;
+    if(mode==='register'&&password!==$('confirmPassword').value){error.textContent='The passwords do not match.';error.style.display='block';return}
+    if(mode==='register'&&!otpSent){error.textContent='Please send and verify the code sent to your email first.';error.style.display='block';return}
+    btn.disabled=true;btn.textContent=mode==='register'?'Verifying…':'Signing in…';
+    try{
+      const endpoint=mode==='register'?'/api/register/verify-otp':'/api/login';
+      const payload=mode==='register'?{email,code:$('otpCode').value.trim()}:{email,password};
+      const response=await fetch(endpoint,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(payload)});
+      const result=await response.json().catch(()=>({}));if(!response.ok)throw new Error(result.error||'Something went wrong. Please try again.');
+      location.href='/app.html';
+    }catch(err){error.textContent=err.message;error.style.display='block';error.style.color=''}
+    finally{btn.disabled=false;btn.textContent=mode==='register'?'Verify & Create account':'Sign In'}
+  });
+  setMode(mode);
 })();
-</script>
-
-<script>document.getElementById('loginForm').onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target);const r=await fetch('/api/login',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({email:f.get('email'),password:f.get('password')})});if(r.ok)location.href='/app.html';else alert((await r.json().catch(()=>({}))).error||'Login failed')}</script></body></html>
+</script></body></html>
