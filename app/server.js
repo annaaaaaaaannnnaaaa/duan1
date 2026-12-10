@@ -1,5 +1,5 @@
 // Brand Compliance AI – zero-dependency Node (>=22.13) + node:sqlite. See README.md
-const http=require('http'),fs=require('fs'),path=require('path'),crypto=require('crypto'),nodemailer=require('nodemailer');
+const http=require('http'),fs=require('fs'),path=require('path'),crypto=require('crypto');
 const {DatabaseSync}=require('node:sqlite');
 const PORT=process.env.PORT||3000,KEY=process.env.GEMINI_API_KEY,MODEL=process.env.GEMINI_MODEL||'gemini-3.8-flash',PV='bca-prompt-1.0';
 const SECRET=process.env.SESSION_SECRET||crypto.randomBytes(32).toString('hex');
@@ -17,7 +17,6 @@ CREATE TABLE IF NOT EXISTS rules(id INTEGER PRIMARY KEY,chk INT,source TEXT,text
 CREATE TABLE IF NOT EXISTS notifications(id INTEGER PRIMARY KEY,user_id INT,msg TEXT,created TEXT,seen INT DEFAULT 0);
 CREATE TABLE IF NOT EXISTS jobs(id INTEGER PRIMARY KEY,version_id INT,attempts INT DEFAULT 0,status TEXT DEFAULT 'pending',run_at INT,error TEXT);
 CREATE TABLE IF NOT EXISTS audit(id INTEGER PRIMARY KEY,ts TEXT,actor TEXT,action TEXT,version_id INT,detail TEXT);
-CREATE TABLE IF NOT EXISTS registration_otps(email TEXT PRIMARY KEY,name TEXT,pw TEXT,code_hash TEXT,expires INT,attempts INT DEFAULT 0,sent_at INT,ip TEXT);
 CREATE TRIGGER IF NOT EXISTS audit_nu BEFORE UPDATE ON audit BEGIN SELECT RAISE(ABORT,'audit is append-only'); END;
 CREATE TRIGGER IF NOT EXISTS audit_nd BEFORE DELETE ON audit BEGIN SELECT RAISE(ABORT,'audit is append-only'); END;`);
 const now=()=>new Date().toISOString(),q=(s,...a)=>db.prepare(s).all(...a),one=(s,...a)=>db.prepare(s).get(...a),run=(s,...a)=>db.prepare(s).run(...a);
@@ -71,41 +70,17 @@ const setSession=(r,res,x)=>res.setHeader('Set-Cookie',`s=${sign({id:x.id,exp:Da
 const registrationAttempts=new Map();
 const cleanEmail=value=>String(value||'').trim().toLowerCase();
 const validEmail=value=>/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(value)&&value.length<=254;
-const otpHash=(email,code)=>crypto.createHmac('sha256',SECRET).update(`${email}:${code}`).digest('hex');
-const sendMail=async(to,code)=>{
-  const {SMTP_HOST,SMTP_PORT,SMTP_USER,SMTP_PASS,SMTP_FROM}=process.env;
-  if(!SMTP_HOST||!SMTP_PORT||!SMTP_USER||!SMTP_PASS||!SMTP_FROM)bad(503,'Email verification is not configured yet. Please contact the administrator.');
-  const transporter=nodemailer.createTransport({host:SMTP_HOST,port:+SMTP_PORT,secure:+SMTP_PORT===465,auth:{user:SMTP_USER,pass:SMTP_PASS}});
-  await transporter.sendMail({from:SMTP_FROM,to,subject:'Your ArtCheck verification code',text:`Your ArtCheck verification code is ${code}. It expires in 5 minutes. If you did not request this, you can ignore this email.`,html:`<div style="font-family:Arial,sans-serif;max-width:520px;margin:auto;padding:28px;color:#183b2a"><h2>Verify your email</h2><p>Enter this code to finish creating your ArtCheck Maker account:</p><div style="font-size:32px;font-weight:700;letter-spacing:8px;padding:18px;background:#f0f7f2;border-radius:10px;text-align:center">${code}</div><p>This code expires in <b>5 minutes</b> and can only be used once.</p><p style="color:#6b7280;font-size:12px">If you did not request this code, you can ignore this email.</p></div>`});
-};
-R('POST','/api/register/send-otp',null,async(r,b)=>{
+R('POST','/api/register',null,(r,b,u,res)=>{
   const ip=r.socket.remoteAddress||'unknown',stamp=Date.now(),email=cleanEmail(b.email),name=String(b.name||'').trim(),password=String(b.password||'');
   if(name.length<2||name.length>80)bad(400,'Enter your full name (2–80 characters)');
   if(!validEmail(email))bad(400,'Enter a valid email address');
   if(password.length<8||password.length>128)bad(400,'Password must be 8–128 characters');
-  if(one('SELECT 1 FROM users WHERE email=?',email))bad(409,'This email is already registered. Please sign in instead.');
-  const previous=one('SELECT sent_at FROM registration_otps WHERE email=?',email);
-  if(previous&&stamp-previous.sent_at<60000)bad(429,'Please wait 60 seconds before requesting another code.');
   const recent=(registrationAttempts.get(ip)||[]).filter(t=>stamp-t<3600000);
-  if(recent.length>=5)bad(429,'Too many verification emails. Please try again in an hour.');
-  const code=String(crypto.randomInt(0,1000000)).padStart(6,'0');
-  run('INSERT INTO registration_otps(email,name,pw,code_hash,expires,attempts,sent_at,ip) VALUES(?,?,?,?,?,0,?,?) ON CONFLICT(email) DO UPDATE SET name=excluded.name,pw=excluded.pw,code_hash=excluded.code_hash,expires=excluded.expires,attempts=0,sent_at=excluded.sent_at,ip=excluded.ip',email,name,hash(password),otpHash(email,code),stamp+300000,stamp,ip);
-  try{await sendMail(email,code)}catch(e){run('DELETE FROM registration_otps WHERE email=?',email);console.error('OTP email delivery failed:',e.message);bad(502,'Could not send the verification email. Check the email address or try again later.');}
+  if(recent.length>=10)bad(429,'Too many sign-up attempts. Please try again in an hour.');
   recent.push(stamp);registrationAttempts.set(ip,recent);
-  return{sent:true,message:'Verification code sent. It expires in 5 minutes.'};
-});
-R('POST','/api/register/verify-otp',null,(r,b,u,res)=>{
-  const email=cleanEmail(b.email),code=String(b.code||'').trim();
-  if(!validEmail(email)||!/^\d{6}$/.test(code))bad(400,'Enter the 6-digit verification code.');
-  const otp=one('SELECT * FROM registration_otps WHERE email=?',email);
-  if(!otp)bad(400,'No active verification code. Request a new one.');
-  if(Date.now()>otp.expires){run('DELETE FROM registration_otps WHERE email=?',email);bad(400,'The verification code has expired. Request a new one.');}
-  if(otp.attempts>=5){run('DELETE FROM registration_otps WHERE email=?',email);bad(429,'Too many incorrect codes. Request a new one.');}
-  if(otpHash(email,code)!==otp.code_hash){run('UPDATE registration_otps SET attempts=attempts+1 WHERE email=?',email);bad(400,'Incorrect verification code. Please try again.');}
-  if(one('SELECT 1 FROM users WHERE email=?',email)){run('DELETE FROM registration_otps WHERE email=?',email);bad(409,'This email is already registered. Please sign in instead.');}
-  const id=+run('INSERT INTO users(email,name,pw,role) VALUES(?,?,?,?)',email,otp.name,otp.pw,'maker').lastInsertRowid;
-  run('DELETE FROM registration_otps WHERE email=?',email);
-  const created=one('SELECT id,email,name,role FROM users WHERE id=?',id);setSession(r,res,created);log(created,'account_registered',null,'Email verified; self-registration as maker');return created;
+  if(one('SELECT 1 FROM users WHERE email=?',email))bad(409,'This email is already registered. Please sign in instead.');
+  const id=+run('INSERT INTO users(email,name,pw,role) VALUES(?,?,?,?)',email,name,hash(password),'maker').lastInsertRowid;
+  const created=one('SELECT id,email,name,role FROM users WHERE id=?',id);setSession(r,res,created);log(created,'account_registered',null,'Self-registration as maker');return created;
 });
 R('POST','/api/login',null,(r,b,u,res)=>{const x=one('SELECT * FROM users WHERE email=?',cleanEmail(b.email));if(!x||!verify(String(b.password||''),x.pw))bad(401,'Email or password is incorrect');
   setSession(r,res,x);log(x,'login');return{id:x.id,email:x.email,name:x.name,role:x.role}});

@@ -25,20 +25,13 @@ For persistent data use a host with a volume and set DATA_DIR to the mount path.
 - Public registration always creates the `maker` role. The role is assigned on the server; a registration request cannot choose `admin` or `checker`.
 - Passwords are stored as salted scrypt hashes. Duplicate email addresses are rejected.
 - Users can update their display name and sign-in email from **My account**. Role changes remain administrator-only.
-- The email is format-validated and used as the sign-in identifier. New registrations require a one-time email code. Configure SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS and SMTP_FROM in the deployment environment. OTPs expire after five minutes, allow five attempts, and resend is limited to once per minute. Login does not require OTP.
+- The email is format-validated and used as the sign-in identifier. Self-registration creates a Maker account directly (no email verification).
 - Existing seeded admin/maker/checker accounts are preserved; use the profile page to replace placeholder names/emails after signing in.
 
 ## UI
 Landing page = public/index.html (original ArtCheck home). App SPA = public/app.html reusing the original ArtCheck CSS (artcheck-a.css = dashboard shell, artcheck-b.css = review shell); login.html supports both sign-in and self-registration.
 
 
-## Email OTP configuration
-Set these environment variables on Render (or locally) using a mailbox/provider SMTP account:
-- `SMTP_HOST` (for example, your provider SMTP hostname)
-- `SMTP_PORT` (`465` for implicit TLS or `587` for STARTTLS)
-- `SMTP_USER` and `SMTP_PASS` (SMTP credentials / app password)
-- `SMTP_FROM` (verified sender address, e.g. `ArtCheck <verified-sender@example.com>`)
-Never commit SMTP credentials. Registration will remain unavailable until SMTP is configured; existing accounts can still sign in. OTP is registration-only.
 
 ## Access control and review UI
 - Audit Trail page and API are Admin-only. Per-version audit history is returned only to Admin.

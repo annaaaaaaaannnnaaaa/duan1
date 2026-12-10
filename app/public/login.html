@@ -97,14 +97,6 @@
           </div>
         </div>
 
-        <!-- EMAIL OTP (registration only) -->
-        <div class="input-group" id="otpGroup" hidden>
-          <label for="otpCode">Email verification code</label>
-          <input type="text" id="otpCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" placeholder="Enter 6-digit code">
-          <p class="note" style="margin:6px 0 0">Check your inbox. The code expires in 5 minutes.</p>
-        </div>
-        <button type="button" class="submit-btn" id="sendOtpBtn" hidden style="margin-bottom:10px;background:#e8f1eb;color:#115e37">Send verification code</button>
-
         <!-- SUBMIT BUTTON -->
         <button type="submit" class="submit-btn" id="submitBtn">Sign In</button>
 
@@ -452,47 +444,33 @@
 (function(){
   const form=document.getElementById('loginForm');
   const params=new URLSearchParams(location.search);
-  let mode=params.get('mode')==='register'?'register':'login',otpSent=false;
+  let mode=params.get('mode')==='register'?'register':'login';
   const $=id=>document.getElementById(id);
   function setMode(next){
-    mode=next;otpSent=false;
+    mode=next;
     const registering=mode==='register';
     $('formTitle').textContent=registering?'Create your account':'Welcome back';
-    $('formSubtitle').textContent=registering?'Verify your email to create a Maker account':'Sign in to continue to ArtCheck';
-    $('nameGroup').hidden=!registering;$('confirmGroup').hidden=!registering;$('otpGroup').hidden=true;$('sendOtpBtn').hidden=!registering;
-    $('fullName').required=registering;$('confirmPassword').required=registering;$('otpCode').required=false;$('fullName').disabled=false;$('email').disabled=false;$('password').disabled=false;$('confirmPassword').disabled=false;
+    $('formSubtitle').textContent=registering?'Create a Maker account to start uploading artwork':'Sign in to continue to ArtCheck';
+    $('nameGroup').hidden=!registering;$('confirmGroup').hidden=!registering;
+    $('fullName').required=registering;$('confirmPassword').required=registering;$('fullName').disabled=false;$('email').disabled=false;$('password').disabled=false;$('confirmPassword').disabled=false;
     $('password').autocomplete=registering?'new-password':'current-password';
-    $('submitBtn').textContent=registering?'Verify & Create account':'Sign In';
-    $('sendOtpBtn').textContent='Send verification code';
+    $('submitBtn').textContent=registering?'Create account':'Sign In';
     $('modeLink').textContent=registering?'Sign in':'Create a Maker account';
     $('supportText').firstChild.textContent=registering?'Already have an account? ':'New to ArtCheck? ';
     $('modeLink').href=registering?'login.html':'?mode=register';
-    $('roleNote').textContent=registering?'We will email you a 6-digit code. Your account will be created as Maker after verification.':'New registrations are assigned the Maker role automatically.';
+    $('roleNote').textContent=registering?'Your account will be created with the Maker role.':'New registrations are assigned the Maker role automatically.';
     $('loginError').style.display='none';
   }
   $('modeLink').addEventListener('click',e=>{e.preventDefault();setMode(mode==='login'?'register':'login');history.replaceState(null,'',mode==='register'?'?mode=register':'login.html')});
   window.togglePasswordVisibility=function(){const input=$('password'),btn=document.querySelector('.toggle-password');input.type=input.type==='password'?'text':'password';btn.textContent=input.type==='password'?'Show':'Hide'};
-  $('sendOtpBtn').addEventListener('click',async()=>{
-    const error=$('loginError'),btn=$('sendOtpBtn');error.style.display='none';
-    if($('password').value!==$('confirmPassword').value){error.textContent='The passwords do not match.';error.style.display='block';return}
-    btn.disabled=true;btn.textContent='Sending code…';
-    try{
-      const response=await fetch('/api/register/send-otp',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({name:$('fullName').value.trim(),email:$('email').value.trim().toLowerCase(),password:$('password').value})});
-      const result=await response.json().catch(()=>({}));if(!response.ok)throw new Error(result.error||'Could not send verification code.');
-      otpSent=true;$('otpGroup').hidden=false;$('otpCode').required=true;$('otpCode').focus();$('fullName').disabled=true;$('email').disabled=true;$('password').disabled=true;$('confirmPassword').disabled=true;btn.textContent='Code sent';btn.disabled=true;setTimeout(()=>{btn.disabled=false;btn.textContent='Resend code'},60000);
-      error.textContent=result.message||'Verification code sent.';error.style.display='block';error.style.color='#166534';
-    }catch(err){error.textContent=err.message;error.style.display='block';error.style.color='';btn.textContent='Send verification code'}
-    finally{btn.disabled=false}
-  });
   form.addEventListener('submit',async e=>{
     e.preventDefault();const btn=$('submitBtn'),error=$('loginError');error.style.display='none';
     const email=$('email').value.trim().toLowerCase(),password=$('password').value;
     if(mode==='register'&&password!==$('confirmPassword').value){error.textContent='The passwords do not match.';error.style.display='block';return}
-    if(mode==='register'&&!otpSent){error.textContent='Please send and verify the code sent to your email first.';error.style.display='block';return}
-    btn.disabled=true;btn.textContent=mode==='register'?'Verifying…':'Signing in…';
+    btn.disabled=true;btn.textContent=mode==='register'?'Creating account…':'Signing in…';
     try{
-      const endpoint=mode==='register'?'/api/register/verify-otp':'/api/login';
-      const payload=mode==='register'?{email,code:$('otpCode').value.trim()}:{email,password};
+      const endpoint=mode==='register'?'/api/register':'/api/login';
+      const payload=mode==='register'?{name:$('fullName').value.trim(),email,password}:{email,password};
       const response=await fetch(endpoint,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(payload)});
       const result=await response.json().catch(()=>({}));if(!response.ok)throw new Error(result.error||'Something went wrong. Please try again.');
       location.href='/app.html';

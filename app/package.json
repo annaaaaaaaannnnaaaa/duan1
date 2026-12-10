@@ -7,8 +7,5 @@
   },
   "engines": {
     "node": ">=22.13"
-  },
-  "dependencies": {
-    "nodemailer": "^7.0.10"
   }
 }
