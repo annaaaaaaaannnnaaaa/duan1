@@ -465,4 +465,4 @@
 })();
 </script>
 
-<script>document.getElementById('loginForm').onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target);const r=await fetch('/api/login',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({email:f.get('email'),password:f.get('password')})});if(r.ok)location.href='/';else alert((await r.json().catch(()=>({}))).error||'Login failed')}</script></body></html>
+<script>document.getElementById('loginForm').onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target);const r=await fetch('/api/login',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({email:f.get('email'),password:f.get('password')})});if(r.ok)location.href='/app.html';else alert((await r.json().catch(()=>({}))).error||'Login failed')}</script></body></html>
